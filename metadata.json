@@ -1,0 +1,6 @@
+{
+  "name": "Deskline CRM",
+  "description": "Enterprise CRM ticketing workspace with SLA tracking, contact and account context, multi-agent assignment, internal notes, and reusable reply macros.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

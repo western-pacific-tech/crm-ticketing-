@@ -1,0 +1,332 @@
+import { ArrowUpRight, RefreshCw } from 'lucide-react';
+import {
+  AdapterMode,
+  AuditEntry,
+  CaseStatus,
+  OutboxEvent,
+  Ticket,
+} from '../types/crm';
+import {
+  DYNAMICS_STATUS_MAP,
+  formatManilaTime,
+  formatUtcCompact,
+  STATUS_LABELS,
+} from '../utils/formatters';
+
+interface AdapterAuditViewProps {
+  adapterMode: AdapterMode;
+  simulateAdapterFailure: boolean;
+  tickets: Ticket[];
+  outbox: OutboxEvent[];
+  auditLog: AuditEntry[];
+  onSetAdapterMode: (mode: AdapterMode) => void;
+  onToggleSimulateFailure: (enabled: boolean) => void;
+  onRetrySync: (ticketId?: string) => void;
+  onOpenTicket: (ticketId: string) => void;
+}
+
+const STATUS_KEYS: CaseStatus[] = [
+  'open',
+  'in_progress',
+  'waiting_customer',
+  'resolved',
+  'closed',
+];
+
+export function AdapterAuditView({
+  adapterMode,
+  simulateAdapterFailure,
+  tickets,
+  outbox,
+  auditLog,
+  onSetAdapterMode,
+  onToggleSimulateFailure,
+  onRetrySync,
+  onOpenTicket,
+}: AdapterAuditViewProps) {
+  const pendingRetryTickets = tickets.filter(
+    (t) => t.dynamicsSync.syncState !== 'synced'
+  );
+
+  return (
+    <div className="flex-1 overflow-y-auto bg-white divide-y divide-slate-200">
+      {/* Replaceable Dynamics 365 CRM Adapter Section (PDF Section 4.5.3) */}
+      <section className="p-6 space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-base font-semibold text-slate-900">
+              Dynamics 365 Replaceable CRM Adapter
+            </h1>
+            <p className="text-xs text-slate-500 mt-0.5 max-w-2xl">
+              Single case system of record selector with external Dynamics 365 case IDs, status mapping, and retry handling for transient sandbox outages.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg">
+            <button
+              type="button"
+              onClick={() => onSetAdapterMode('local_system_of_record')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                adapterMode === 'local_system_of_record'
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Local System of Record
+            </button>
+            <button
+              type="button"
+              onClick={() => onSetAdapterMode('dynamics_365_sandbox')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                adapterMode === 'dynamics_365_sandbox'
+                  ? 'bg-white text-blue-700 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              Dynamics 365 Sandbox Adapter
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Status Mapping Table */}
+          <div className="border border-slate-200 rounded-lg overflow-hidden">
+            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-900">
+              Canonical Workflow ↔ Dynamics 365 Status Mapping
+            </div>
+            <table className="w-full text-left text-xs border-collapse">
+              <thead>
+                <tr className="border-b border-slate-100 text-slate-500">
+                  <th className="px-4 py-2 font-medium">WestPass.AI Status</th>
+                  <th className="px-4 py-2 font-medium">
+                    Dynamics 365 Case State
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {STATUS_KEYS.map((st) => (
+                  <tr key={st}>
+                    <td className="px-4 py-2 font-medium text-slate-800">
+                      {STATUS_LABELS[st]}
+                    </td>
+                    <td className="px-4 py-2 font-mono text-slate-600">
+                      {DYNAMICS_STATUS_MAP[st]}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Retry Queue & Fault Injection */}
+          <div className="border border-slate-200 rounded-lg flex flex-col">
+            <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-900">
+                Adapter Sync Queue ({pendingRetryTickets.length} pending retry)
+              </span>
+              {pendingRetryTickets.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onRetrySync()}
+                  className="text-xs font-medium text-blue-700 hover:text-blue-900 inline-flex items-center gap-1"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry All</span>
+                </button>
+              )}
+            </div>
+
+            <div className="p-4 flex-1 space-y-3 text-xs">
+              <label className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 cursor-pointer">
+                <div>
+                  <div className="font-medium text-slate-900">
+                    Simulate Dynamics 365 Timeout (HTTP 503)
+                  </div>
+                  <div className="text-slate-500">
+                    When enabled, new cases and updates queue for retry instead of immediate sync.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={simulateAdapterFailure}
+                  onChange={(e) => onToggleSimulateFailure(e.target.checked)}
+                  className="w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700"
+                />
+              </label>
+
+              {pendingRetryTickets.length === 0 ? (
+                <p className="text-slate-500 py-2">
+                  All {tickets.length} CRM cases are synchronized with external Dynamics 365 case IDs.
+                </p>
+              ) : (
+                <ul className="space-y-2.5">
+                  {pendingRetryTickets.map((t) => (
+                    <li
+                      key={t.id}
+                      className="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-100 last:border-b-0 last:pb-0"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2 font-mono">
+                          <button
+                            type="button"
+                            onClick={() => onOpenTicket(t.id)}
+                            className="font-semibold text-blue-700 hover:underline"
+                          >
+                            {t.id}
+                          </button>
+                          <span className="text-slate-400">→</span>
+                          <span className="text-slate-700">
+                            {t.dynamicsSync.externalCaseId}
+                          </span>
+                        </div>
+                        <div className="text-amber-700 mt-0.5">
+                          {t.dynamicsSync.lastError ?? 'Queued for retry'} (attempt #
+                          {t.dynamicsSync.retryCount})
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onRetrySync(t.id)}
+                        className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-md whitespace-nowrap shrink-0"
+                      >
+                        Retry
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Transactional Event Outbox (PDF Section 3) */}
+      <section className="p-6 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            Transactional Event Outbox
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Events written atomically with state transitions for Customer Mobile, Wallet, and Command Center consumers.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+          <table className="w-full text-left text-xs border-collapse min-w-[780px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">Event Type</th>
+                <th className="px-4 py-2.5 font-medium">Entity / Ver</th>
+                <th className="px-4 py-2.5 font-medium">Summary</th>
+                <th className="px-4 py-2.5 font-medium">Correlation ID</th>
+                <th className="px-4 py-2.5 font-medium">Delivery</th>
+                <th className="px-4 py-2.5 text-right font-medium">
+                  Timestamp (PHT)
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {outbox.slice(0, 15).map((ev) => (
+                <tr key={ev.eventId} className="hover:bg-slate-50">
+                  <td className="px-4 py-2.5 font-mono font-medium text-slate-900 whitespace-nowrap">
+                    {ev.eventType}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-slate-700 whitespace-nowrap">
+                    {ev.entityId.startsWith('WP-CASE-') ? (
+                      <button
+                        type="button"
+                        onClick={() => onOpenTicket(ev.entityId)}
+                        className="text-blue-700 hover:underline inline-flex items-center gap-0.5"
+                      >
+                        <span>{ev.entityId}</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </button>
+                    ) : (
+                      ev.entityId
+                    )}{' '}
+                    <span className="text-slate-400">v{ev.entityVersion}</span>
+                  </td>
+                  <td className="px-4 py-2.5 text-slate-600">{ev.summary}</td>
+                  <td className="px-4 py-2.5 font-mono text-slate-500 whitespace-nowrap">
+                    {ev.correlationId}
+                  </td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
+                    <span
+                      className={
+                        ev.deliveryState === 'delivered'
+                          ? 'text-emerald-700 font-medium'
+                          : 'text-amber-700 font-medium'
+                      }
+                    >
+                      {ev.deliveryState}
+                    </span>
+                  </td>
+                  <td
+                    title={formatUtcCompact(ev.occurredAtUtc)}
+                    className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-500 whitespace-nowrap"
+                  >
+                    {formatManilaTime(ev.occurredAtUtc)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Immutable Audit Trail (PDF Section 2) */}
+      <section className="p-6 space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-900">
+            Immutable Audit Trail
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Stored in UTC and displayed in Manila time (PHT). Records actor, action, entity, reason, and correlation ID.
+          </p>
+        </div>
+
+        <div className="overflow-x-auto border border-slate-200 rounded-lg">
+          <table className="w-full text-left text-xs border-collapse min-w-[780px]">
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">Actor</th>
+                <th className="px-4 py-2.5 font-medium">Action</th>
+                <th className="px-4 py-2.5 font-medium">Entity</th>
+                <th className="px-4 py-2.5 font-medium">Reason</th>
+                <th className="px-4 py-2.5 font-medium">Correlation ID</th>
+                <th className="px-4 py-2.5 text-right font-medium">
+                  Manila Time (UTC hover)
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {auditLog.slice(0, 20).map((entry) => (
+                <tr key={entry.id} className="hover:bg-slate-50">
+                  <td className="px-4 py-2.5 font-medium text-slate-900 whitespace-nowrap">
+                    {entry.actor}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-slate-700 whitespace-nowrap">
+                    {entry.action}
+                  </td>
+                  <td className="px-4 py-2.5 font-mono text-slate-700 whitespace-nowrap">
+                    {entry.entityId}
+                  </td>
+                  <td className="px-4 py-2.5 text-slate-600">{entry.reason}</td>
+                  <td className="px-4 py-2.5 font-mono text-slate-500 whitespace-nowrap">
+                    {entry.correlationId}
+                  </td>
+                  <td
+                    title={formatUtcCompact(entry.timestampUtc)}
+                    className="px-4 py-2.5 text-right font-mono tabular-nums text-slate-500 whitespace-nowrap"
+                  >
+                    {formatManilaTime(entry.timestampUtc)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}
