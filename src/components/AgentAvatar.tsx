@@ -20,7 +20,7 @@ export function AgentAvatar({ name, avatarUrl, size = 'sm' }: AgentAvatarProps) 
     return (
       <span
         aria-hidden="true"
-        className={`${SIZE_CLASSES[size]} inline-flex shrink-0 items-center justify-center rounded-full bg-slate-200 font-medium text-slate-700 select-none`}
+        className={`${SIZE_CLASSES[size]} inline-flex shrink-0 items-center justify-center rounded-full bg-obsidian-800 border border-gold-500/35 font-medium text-gold-300 select-none`}
       >
         {getInitials(name)}
       </span>
@@ -33,7 +33,7 @@ export function AgentAvatar({ name, avatarUrl, size = 'sm' }: AgentAvatarProps) 
       alt={name}
       referrerPolicy="no-referrer"
       onError={() => setImgFailed(true)}
-      className={`${SIZE_CLASSES[size]} shrink-0 rounded-full object-cover ring-1 ring-slate-200`}
+      className={`${SIZE_CLASSES[size]} shrink-0 rounded-full object-cover ring-1 ring-gold-500/35`}
     />
   );
 }

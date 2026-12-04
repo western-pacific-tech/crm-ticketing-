@@ -220,6 +220,47 @@ export interface Ticket {
   thread: ThreadEntry[];
 }
 
+export type LtoDivision =
+  | 'tas_main_office'
+  | 'les_main_office'
+  | 'operations_ltms';
+
+export type LtoEndorsementCategory =
+  | 'violation_alarm'
+  | 'unpaid_toll_evasion'
+  | 'plate_verification'
+  | 'roadside_incident_report';
+
+export type LtoTransmittalStatus =
+  | 'queued'
+  | 'submitted'
+  | 'acknowledged'
+  | 'returned'
+  | 'adjudicated';
+
+export interface LtoTransmittalRecord {
+  id: string;
+  batchId: string | null;
+  ticketId: string;
+  division: LtoDivision;
+  category: LtoEndorsementCategory;
+  status: LtoTransmittalStatus;
+  plateNumber: string | null;
+  linkedNoticeId: string | null;
+  linkedTripId: string | null;
+  linkedIncidentId: string | null;
+  summaryRemarks: string;
+  includedAttachments: string[];
+  preparedBy: string;
+  transmittedBy: string | null;
+  createdAtUtc: string;
+  transmittedAtUtc: string | null;
+  acknowledgedAtUtc: string | null;
+  ltoReceivingRef: string | null;
+  ltoFeedbackNote: string | null;
+  isSimulated: true;
+}
+
 export interface OutboxEvent {
   eventId: string;
   eventType:
@@ -231,6 +272,8 @@ export interface OutboxEvent {
     | 'trip.adjustment.approved.v1'
     | 'incident.synced.v1'
     | 'lane.anomaly.ingested.v1'
+    | 'lto.transmittal.submitted.v1'
+    | 'lto.transmittal.updated.v1'
     | 'crm.d365.sync.v1';
   entityId: string;
   entityVersion: number;
@@ -244,7 +287,7 @@ export interface AuditEntry {
   id: string;
   actor: string;
   action: string;
-  entityType: 'ticket' | 'adjustment' | 'motorist' | 'adapter' | 'intake';
+  entityType: 'ticket' | 'adjustment' | 'motorist' | 'adapter' | 'intake' | 'lto';
   entityId: string;
   reason: string;
   timestampUtc: string;
@@ -264,6 +307,7 @@ export type NavSection =
   | 'dashboard'
   | 'tickets'
   | 'intake'
+  | 'lto'
   | 'motorists'
   | 'records'
   | 'macros'
@@ -292,9 +336,12 @@ export interface CrmState {
   notices: ViolationNoticeRecord[];
   incidents: DispatchIncidentRecord[];
   tickets: Ticket[];
+  ltoTransmittals: LtoTransmittalRecord[];
   macros: ReplyMacro[];
   outbox: OutboxEvent[];
   auditLog: AuditEntry[];
   nextCaseNumber: number;
   nextD365Number: number;
+  nextLtoRefNumber: number;
+  nextLtoBatchNumber: number;
 }

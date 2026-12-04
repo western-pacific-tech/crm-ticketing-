@@ -252,16 +252,16 @@ export function NewTicketModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
       role="dialog"
       aria-modal="true"
       aria-labelledby="new-case-title"
     >
-      <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[90vh]">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 shrink-0">
+      <div className="w-full max-w-2xl bg-obsidian-900 border border-obsidian-700 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-obsidian-700 shrink-0">
           <h2
             id="new-case-title"
-            className="text-base font-semibold text-slate-900"
+            className="text-base font-semibold text-zinc-100"
           >
             Log Ticket / Incident ({SOURCE_APP_ENDPOINTS[sourceApp]})
           </h2>
@@ -269,7 +269,7 @@ export function NewTicketModal({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-md"
+            className="p-1.5 text-zinc-500 hover:text-zinc-200 rounded-md"
           >
             <X className="w-4 h-4" />
           </button>
@@ -283,8 +283,8 @@ export function NewTicketModal({
             <div
               className={`px-3.5 py-2.5 text-xs rounded-lg border flex flex-wrap items-center justify-between gap-2 ${
                 feedback.kind === 'replay'
-                  ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
-                  : 'bg-red-50 border-red-200 text-red-800'
+                  ? 'bg-emerald-950/60 border-emerald-500/40 text-emerald-300'
+                  : 'bg-red-950/60 border-red-500/40 text-red-300'
               }`}
             >
               <span>{feedback.message}</span>
@@ -295,7 +295,7 @@ export function NewTicketModal({
                     onOpenExistingCase(feedback.ticketId!);
                     onClose();
                   }}
-                  className="font-semibold underline underline-offset-2 whitespace-nowrap"
+                  className="font-semibold text-gold-300 underline underline-offset-2 whitespace-nowrap"
                 >
                   Open {feedback.ticketId}
                 </button>
@@ -304,11 +304,11 @@ export function NewTicketModal({
           )}
 
           {/* Idempotency Key Row (Section 3 & 4.5 Exit Test) */}
-          <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+          <div className="p-3 bg-obsidian-950 border border-obsidian-700 rounded-lg space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="req-id"
-                className="text-xs font-medium text-slate-700"
+                className="text-xs font-medium text-zinc-300"
               >
                 Idempotency Request ID
               </label>
@@ -316,7 +316,7 @@ export function NewTicketModal({
                 <button
                   type="button"
                   onClick={handleLoadDuplicateTest}
-                  className="text-xs font-medium text-blue-700 hover:text-blue-900"
+                  className="text-xs font-medium text-gold-400 hover:text-gold-300"
                 >
                   Load duplicate replay test
                 </button>
@@ -326,7 +326,7 @@ export function NewTicketModal({
                     setRequestId(generateRequestId());
                     setFeedback(null);
                   }}
-                  className="text-xs text-slate-500 hover:text-slate-900 inline-flex items-center gap-1"
+                  className="text-xs text-zinc-400 hover:text-zinc-100 inline-flex items-center gap-1"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>New key</span>
@@ -338,7 +338,7 @@ export function NewTicketModal({
               type="text"
               value={requestId}
               onChange={(e) => setRequestId(e.target.value)}
-              className="w-full h-8 px-2.5 text-xs font-mono bg-white border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:border-blue-700"
+              className="w-full h-8 px-2.5 text-xs font-mono bg-obsidian-900 border border-obsidian-700 rounded-md text-gold-300 focus:outline-none focus:border-gold-500"
             />
           </div>
 
@@ -346,7 +346,7 @@ export function NewTicketModal({
             <div>
               <label
                 htmlFor="case-source-app"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
                 Source Application
               </label>
@@ -356,7 +356,7 @@ export function NewTicketModal({
                 onChange={(e) =>
                   handleSourceAppChange(e.target.value as SourceApp)
                 }
-                className="w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-700"
+                className="w-full h-10 px-3 text-sm bg-obsidian-950 border border-obsidian-700 rounded-lg text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 {SOURCE_APPS.map((src) => (
                   <option key={src} value={src}>
@@ -369,7 +369,7 @@ export function NewTicketModal({
             <div>
               <label
                 htmlFor="case-queue"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
                 Case Queue
               </label>
@@ -377,7 +377,7 @@ export function NewTicketModal({
                 id="case-queue"
                 value={queueType}
                 onChange={(e) => setQueueType(e.target.value as CaseQueueType)}
-                className="w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-700"
+                className="w-full h-10 px-3 text-sm bg-obsidian-950 border border-obsidian-700 rounded-lg text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 <option value="toll_dispute">Toll Dispute</option>
                 <option value="violation_appeal">Violation Appeal</option>
@@ -392,7 +392,7 @@ export function NewTicketModal({
             <div>
               <label
                 htmlFor="case-motorist"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
                 Motorist Account
               </label>
@@ -404,7 +404,7 @@ export function NewTicketModal({
                   setLinkedTripId('');
                   setLinkedNoticeId('');
                 }}
-                className="w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-700"
+                className="w-full h-10 px-3 text-sm bg-obsidian-950 border border-obsidian-700 rounded-lg text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 <option value="">None (Operational / Lane Anomaly)</option>
                 {motorists.map((m) => (
@@ -418,7 +418,7 @@ export function NewTicketModal({
             <div>
               <label
                 htmlFor="case-lane-id"
-                className="block text-xs font-medium text-slate-700 mb-1.5"
+                className="block text-xs font-medium text-zinc-300 mb-1.5"
               >
                 Lane ID (Optional)
               </label>
@@ -428,7 +428,7 @@ export function NewTicketModal({
                 value={linkedLaneId}
                 onChange={(e) => setLinkedLaneId(e.target.value)}
                 placeholder="e.g. NLEX-BLT-L03"
-                className="w-full h-10 px-3 text-sm font-mono bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700"
+                className="w-full h-10 px-3 text-sm font-mono bg-obsidian-950 border border-obsidian-700 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-gold-500"
               />
             </div>
           </div>
@@ -436,13 +436,13 @@ export function NewTicketModal({
           {/* Linked Upstream Operations Records */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-zinc-400 mb-1">
                 Linked Trip (Optional)
               </label>
               <select
                 value={linkedTripId}
                 onChange={(e) => setLinkedTripId(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-md"
+                className="w-full h-9 px-2.5 text-xs bg-obsidian-950 border border-obsidian-700 rounded-md text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 <option value="">None</option>
                 {motoristTrips.map((tr) => (
@@ -454,13 +454,13 @@ export function NewTicketModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-zinc-400 mb-1">
                 Linked Test Notice
               </label>
               <select
                 value={linkedNoticeId}
                 onChange={(e) => setLinkedNoticeId(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-md"
+                className="w-full h-9 px-2.5 text-xs bg-obsidian-950 border border-obsidian-700 rounded-md text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 <option value="">None</option>
                 {motoristNotices.map((nt) => (
@@ -472,13 +472,13 @@ export function NewTicketModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
+              <label className="block text-xs font-medium text-zinc-400 mb-1">
                 Linked Incident
               </label>
               <select
                 value={linkedIncidentId}
                 onChange={(e) => setLinkedIncidentId(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-md"
+                className="w-full h-9 px-2.5 text-xs bg-obsidian-950 border border-obsidian-700 rounded-md text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 <option value="">None</option>
                 {motoristIncidents.map((inc) => (
@@ -493,7 +493,7 @@ export function NewTicketModal({
           <div>
             <label
               htmlFor="case-subject"
-              className="block text-xs font-medium text-slate-700 mb-1.5"
+              className="block text-xs font-medium text-zinc-300 mb-1.5"
             >
               Subject
             </label>
@@ -503,14 +503,14 @@ export function NewTicketModal({
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="e.g. Incorrect Class 3 charge on Balintawak–Bocaue trip"
-              className="w-full h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700"
+              className="w-full h-10 px-3 text-sm bg-obsidian-950 border border-obsidian-700 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-gold-500"
             />
           </div>
 
           <div>
             <label
               htmlFor="case-desc"
-              className="block text-xs font-medium text-slate-700 mb-1.5"
+              className="block text-xs font-medium text-zinc-300 mb-1.5"
             >
               Motorist Statement / Details
             </label>
@@ -520,24 +520,24 @@ export function NewTicketModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Describe the disputed toll charge, plate read discrepancy, or support request..."
-              className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-700"
+              className="w-full px-3 py-2 text-sm bg-obsidian-950 border border-obsidian-700 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-gold-500"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-slate-700">
+                <label className="text-xs font-medium text-zinc-300">
                   Priority
                 </label>
-                <span className="font-mono text-[11px] tabular-nums text-slate-500">
+                <span className="font-mono text-[11px] tabular-nums text-gold-400">
                   SLA {SLA_HOURS_BY_PRIORITY[priority]}h
                 </span>
               </div>
               <select
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as CasePriority)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-md"
+                className="w-full h-9 px-2.5 text-xs bg-obsidian-950 border border-obsidian-700 rounded-md text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 {PRIORITIES.map((p) => (
                   <option key={p} value={p}>
@@ -548,13 +548,13 @@ export function NewTicketModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Channel
               </label>
               <select
                 value={channel}
                 onChange={(e) => setChannel(e.target.value as CaseChannel)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-md"
+                className="w-full h-9 px-2.5 text-xs bg-obsidian-950 border border-obsidian-700 rounded-md text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 {CHANNELS.map((ch) => (
                   <option key={ch} value={ch}>
@@ -565,13 +565,13 @@ export function NewTicketModal({
             </div>
 
             <div>
-              <label className="block text-xs font-medium text-slate-700 mb-1">
+              <label className="block text-xs font-medium text-zinc-300 mb-1">
                 Owner
               </label>
               <select
                 value={assigneeId}
                 onChange={(e) => setAssigneeId(e.target.value)}
-                className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-md"
+                className="w-full h-9 px-2.5 text-xs bg-obsidian-950 border border-obsidian-700 rounded-md text-zinc-100 focus:outline-none focus:border-gold-500"
               >
                 <option value="">Unassigned (Queue)</option>
                 {agents.map((a) => (
@@ -584,7 +584,7 @@ export function NewTicketModal({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
+            <label className="block text-xs font-medium text-zinc-300 mb-1">
               Tags (comma separated)
             </label>
             <input
@@ -592,21 +592,21 @@ export function NewTicketModal({
               value={tagsText}
               onChange={(e) => setTagsText(e.target.value)}
               placeholder="nlex, class-mismatch, rfid"
-              className="w-full h-9 px-3 text-sm bg-white border border-slate-200 rounded-md focus:outline-none focus:border-blue-700"
+              className="w-full h-9 px-3 text-sm bg-obsidian-950 border border-obsidian-700 rounded-md text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-gold-500"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-obsidian-700">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+              className="px-4 py-2 text-sm font-medium text-zinc-200 bg-obsidian-850 border border-obsidian-700 rounded-lg hover:bg-obsidian-800 hover:border-gold-500/40 hover:text-gold-300 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+              className="px-4 py-2 text-sm font-semibold text-obsidian-950 bg-gold-500 rounded-lg hover:bg-gold-400 transition-colors"
             >
               Submit Case
             </button>

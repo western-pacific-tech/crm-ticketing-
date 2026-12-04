@@ -4,13 +4,29 @@
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --color-obsidian-950: #09090b;
+  --color-obsidian-900: #111114;
+  --color-obsidian-850: #16161b;
+  --color-obsidian-800: #1e1e24;
+  --color-obsidian-700: #2a2a33;
+
+  --color-gold-200: #f9e6b3;
+  --color-gold-300: #f0cf7b;
+  --color-gold-400: #deb853;
+  --color-gold-500: #c9a033;
+  --color-gold-600: #ad8522;
+  --color-gold-700: #876618;
+  --color-gold-950: #1c1607;
 }
 
 @layer base {
   html {
+    color-scheme: dark;
     font-family: var(--font-sans);
-    color: #0f172a;
-    background-color: #f8fafc;
+    color: #f4f1ea;
+    background-color: #09090b;
+    letter-spacing: 0.005em;
   }
 
   h1, h2, h3, h4 {
@@ -20,6 +36,11 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+
+  select option {
+    background-color: #16161b;
+    color: #f4f1ea;
   }
 }
 

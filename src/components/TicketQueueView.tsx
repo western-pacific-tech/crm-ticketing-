@@ -5,6 +5,7 @@ import {
   CasePriority,
   CaseQueueType,
   CaseStatus,
+  LtoTransmittalRecord,
   Motorist,
   SourceApp,
   Ticket,
@@ -14,9 +15,11 @@ import {
   evaluateSla,
   formatPhpFromCentavos,
   formatRelativeTime,
+  getLtoStatusTextClass,
   getPriorityTextClass,
   getSourceAppTextClass,
   getStatusTextClass,
+  LTO_STATUS_LABELS,
   PRIORITY_LABELS,
   PRIORITY_WEIGHT,
   QUEUE_TYPE_LABELS,
@@ -30,6 +33,7 @@ interface TicketQueueViewProps {
   allTickets: Ticket[];
   motorists: Motorist[];
   agents: Agent[];
+  ltoTransmittals: LtoTransmittalRecord[];
   activeQueue: QueueViewType;
   sourceFilter: SourceApp | 'all';
   onChangeSourceFilter: (source: SourceApp | 'all') => void;
@@ -74,6 +78,7 @@ export function TicketQueueView({
   allTickets,
   motorists,
   agents,
+  ltoTransmittals,
   activeQueue,
   sourceFilter,
   onChangeSourceFilter,
@@ -99,6 +104,10 @@ export function TicketQueueView({
   const agentById = useMemo(
     () => new Map(agents.map((a) => [a.id, a])),
     [agents]
+  );
+  const ltoByTicketId = useMemo(
+    () => new Map(ltoTransmittals.map((r) => [r.ticketId, r])),
+    [ltoTransmittals]
   );
 
   const summary = useMemo(() => {
@@ -239,80 +248,80 @@ export function TicketQueueView({
   };
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 bg-white">
+    <div className="flex flex-col flex-1 min-h-0 bg-obsidian-950">
       {/* Hairline-divided 4-column operational KPI strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-slate-200 bg-slate-50/60 shrink-0">
-        <div className="px-6 py-4 border-r border-b lg:border-b-0 border-slate-200">
-          <div className="text-xs font-medium text-slate-500">Active Cases</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-obsidian-700 bg-obsidian-900 shrink-0">
+        <div className="px-6 py-4 border-r border-b lg:border-b-0 border-obsidian-700">
+          <div className="text-xs font-medium text-zinc-400">Active Cases</div>
           <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono text-2xl font-semibold tabular-nums text-slate-900">
+            <span className="font-mono text-2xl font-semibold tabular-nums text-gold-300">
               {summary.activeCount}
             </span>
-            <span className="text-xs text-slate-500">in open queues</span>
+            <span className="text-xs text-zinc-400">in open queues</span>
           </div>
         </div>
 
-        <div className="px-6 py-4 lg:border-r border-b lg:border-b-0 border-slate-200">
-          <div className="text-xs font-medium text-slate-500">
+        <div className="px-6 py-4 lg:border-r border-b lg:border-b-0 border-obsidian-700">
+          <div className="text-xs font-medium text-zinc-400">
             Pending Adjustments
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span
               className={`font-mono text-2xl font-semibold tabular-nums ${
-                summary.pendingAdjCount > 0 ? 'text-amber-700' : 'text-slate-900'
+                summary.pendingAdjCount > 0 ? 'text-gold-400' : 'text-zinc-100'
               }`}
             >
               {formatPhpFromCentavos(summary.pendingAdjCentavos)}
             </span>
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-zinc-400">
               {summary.pendingAdjCount} awaiting review
             </span>
           </div>
         </div>
 
-        <div className="px-6 py-4 border-r border-slate-200">
-          <div className="text-xs font-medium text-slate-500">SLA At Risk</div>
+        <div className="px-6 py-4 border-r border-obsidian-700">
+          <div className="text-xs font-medium text-zinc-400">SLA At Risk</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span
               className={`font-mono text-2xl font-semibold tabular-nums ${
-                summary.slaRisk > 0 ? 'text-red-700' : 'text-emerald-700'
+                summary.slaRisk > 0 ? 'text-red-400' : 'text-emerald-400'
               }`}
             >
               {summary.slaRisk}
             </span>
-            <span className="text-xs text-slate-500">due &lt; 2h or overdue</span>
+            <span className="text-xs text-zinc-400">due &lt; 2h or overdue</span>
           </div>
         </div>
 
         <div className="px-6 py-4">
-          <div className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-zinc-400">
             Dynamics 365 Sync
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span
               className={`font-mono text-2xl font-semibold tabular-nums ${
-                summary.d365Retries > 0 ? 'text-amber-700' : 'text-emerald-700'
+                summary.d365Retries > 0 ? 'text-gold-400' : 'text-emerald-400'
               }`}
             >
               {summary.d365Retries > 0 ? `${summary.d365Retries} Retry` : 'Synced'}
             </span>
-            <span className="text-xs text-slate-500">adapter queue</span>
+            <span className="text-xs text-zinc-400">adapter queue</span>
           </div>
         </div>
       </div>
 
       {/* Filter & Search Toolbar */}
-      <div className="px-6 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-white shrink-0">
+      <div className="px-6 py-3.5 border-b border-obsidian-700 flex flex-wrap items-center justify-between gap-3 bg-obsidian-950 shrink-0">
         <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search case, plate, TRP/NTC ref, motorist..."
               aria-label="Search cases"
-              className="w-full h-9 pl-9 pr-3 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-blue-700 focus:ring-2 focus:ring-blue-700/15 transition-colors"
+              className="w-full h-9 pl-9 pr-3 text-sm bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:bg-obsidian-850 focus:outline-none focus:border-gold-500 focus:ring-2 focus:ring-gold-500/20 transition-colors"
             />
           </div>
 
@@ -320,7 +329,7 @@ export function TicketQueueView({
             <div
               role="group"
               aria-label="Filter by status"
-              className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-lg overflow-x-auto"
+              className="flex items-center gap-0.5 p-0.5 bg-obsidian-900 border border-obsidian-700 rounded-lg overflow-x-auto"
             >
               {STATUS_TABS.map((tab) => {
                 const active = statusFilter === tab.value;
@@ -331,8 +340,8 @@ export function TicketQueueView({
                     onClick={() => setStatusFilter(tab.value)}
                     className={`px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       active
-                        ? 'bg-white text-slate-900 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-obsidian-800 text-gold-300'
+                        : 'text-zinc-400 hover:text-zinc-100'
                     }`}
                   >
                     {tab.label}
@@ -350,7 +359,7 @@ export function TicketQueueView({
             onChange={(e) =>
               onChangeSourceFilter(e.target.value as SourceApp | 'all')
             }
-            className="h-9 px-2.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-blue-700"
+            className="h-9 px-2.5 text-xs font-medium bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-200 focus:outline-none focus:border-gold-500"
           >
             <option value="all">All Source Apps</option>
             {SOURCE_APPS.map((src) => (
@@ -366,7 +375,7 @@ export function TicketQueueView({
             onChange={(e) =>
               setQueueFilter(e.target.value as CaseQueueType | 'all')
             }
-            className="h-9 px-2.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-blue-700"
+            className="h-9 px-2.5 text-xs font-medium bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-200 focus:outline-none focus:border-gold-500"
           >
             <option value="all">All Queues</option>
             {QUEUE_TYPES.map((qt) => (
@@ -382,7 +391,7 @@ export function TicketQueueView({
             onChange={(e) =>
               setPriorityFilter(e.target.value as CasePriority | 'all')
             }
-            className="h-9 px-2.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-blue-700"
+            className="h-9 px-2.5 text-xs font-medium bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-200 focus:outline-none focus:border-gold-500"
           >
             <option value="all">All Priorities</option>
             <option value="urgent">Urgent</option>
@@ -392,12 +401,12 @@ export function TicketQueueView({
           </select>
 
           <div className="relative flex items-center">
-            <ArrowUpDown className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 pointer-events-none" />
+            <ArrowUpDown className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 pointer-events-none" />
             <select
               aria-label="Sort cases"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="h-9 pl-7 pr-2.5 text-xs font-medium bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:border-blue-700"
+              className="h-9 pl-7 pr-2.5 text-xs font-medium bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-200 focus:outline-none focus:border-gold-500"
             >
               <option value="sla_asc">Sort: SLA Due</option>
               <option value="updated_desc">Sort: Updated</option>
@@ -410,7 +419,7 @@ export function TicketQueueView({
             <button
               type="button"
               onClick={clearFilters}
-              className="h-9 px-2.5 text-xs font-medium text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+              className="h-9 px-2.5 text-xs font-medium text-zinc-400 hover:text-gold-300 inline-flex items-center gap-1 whitespace-nowrap shrink-0"
             >
               <X className="w-3.5 h-3.5" />
               <span>Reset</span>
@@ -421,9 +430,9 @@ export function TicketQueueView({
 
       {/* Contextual Bulk Action Bar */}
       {activeSelectedIds.length > 0 && (
-        <div className="px-6 py-2.5 bg-blue-50 border-b border-blue-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-6 py-2.5 bg-gold-950 border-b border-gold-500/35 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-semibold tabular-nums text-blue-900">
+            <span className="font-mono text-xs font-semibold tabular-nums text-gold-300">
               {activeSelectedIds.length} selected
             </span>
             <button
@@ -432,7 +441,7 @@ export function TicketQueueView({
                 setSelectedIds([]);
                 setConfirmDelete(false);
               }}
-              className="text-xs font-medium text-blue-700 hover:text-blue-900 underline underline-offset-2"
+              className="text-xs font-medium text-gold-400 hover:text-gold-200 underline underline-offset-2"
             >
               Clear selection
             </button>
@@ -450,7 +459,7 @@ export function TicketQueueView({
                 e.target.value = '';
                 setSelectedIds([]);
               }}
-              className="h-8 px-2.5 text-xs font-medium bg-white border border-blue-200 rounded-md text-slate-800"
+              className="h-8 px-2.5 text-xs font-medium bg-obsidian-900 border border-gold-500/35 rounded-md text-zinc-100"
             >
               <option value="" disabled>
                 Set status...
@@ -473,7 +482,7 @@ export function TicketQueueView({
                 e.target.value = '';
                 setSelectedIds([]);
               }}
-              className="h-8 px-2.5 text-xs font-medium bg-white border border-blue-200 rounded-md text-slate-800"
+              className="h-8 px-2.5 text-xs font-medium bg-obsidian-900 border border-gold-500/35 rounded-md text-zinc-100"
             >
               <option value="" disabled>
                 Assign to...
@@ -497,7 +506,7 @@ export function TicketQueueView({
                 e.target.value = '';
                 setSelectedIds([]);
               }}
-              className="h-8 px-2.5 text-xs font-medium bg-white border border-blue-200 rounded-md text-slate-800"
+              className="h-8 px-2.5 text-xs font-medium bg-obsidian-900 border border-gold-500/35 rounded-md text-zinc-100"
             >
               <option value="" disabled>
                 Set priority...
@@ -517,14 +526,14 @@ export function TicketQueueView({
                     setSelectedIds([]);
                     setConfirmDelete(false);
                   }}
-                  className="h-8 px-3 text-xs font-medium text-white bg-red-700 hover:bg-red-800 rounded-md whitespace-nowrap"
+                  className="h-8 px-3 text-xs font-medium text-white bg-red-600 hover:bg-red-500 rounded-md whitespace-nowrap"
                 >
                   Confirm Delete ({activeSelectedIds.length})
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="h-8 px-2.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md"
+                  className="h-8 px-2.5 text-xs font-medium text-zinc-200 bg-obsidian-900 border border-obsidian-700 rounded-md"
                 >
                   Cancel
                 </button>
@@ -533,7 +542,7 @@ export function TicketQueueView({
               <button
                 type="button"
                 onClick={() => setConfirmDelete(true)}
-                className="h-8 px-2.5 text-xs font-medium text-red-700 bg-white border border-red-200 hover:bg-red-50 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="h-8 px-2.5 text-xs font-medium text-red-400 bg-obsidian-900 border border-red-500/35 hover:bg-red-500/10 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Delete</span>
@@ -547,10 +556,10 @@ export function TicketQueueView({
       <div className="flex-1 overflow-auto">
         {filteredTickets.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 px-6 text-center">
-            <p className="text-base font-medium text-slate-900">
+            <p className="text-base font-medium text-zinc-100">
               No cases match the current view
             </p>
-            <p className="mt-1 text-sm text-slate-500 max-w-md">
+            <p className="mt-1 text-sm text-zinc-400 max-w-md">
               {hasActiveFilters
                 ? 'Clear your search or queue filters to view all cases.'
                 : 'No cases are currently in this queue. Log a motorist dispute, appeal, or support inquiry.'}
@@ -560,7 +569,7 @@ export function TicketQueueView({
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50"
+                  className="px-4 py-2 text-sm font-medium text-zinc-200 bg-obsidian-850 border border-obsidian-700 rounded-lg hover:bg-obsidian-800"
                 >
                   Clear Filters
                 </button>
@@ -568,7 +577,7 @@ export function TicketQueueView({
               <button
                 type="button"
                 onClick={onOpenNewTicket}
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800"
+                className="px-4 py-2 text-sm font-semibold text-obsidian-950 bg-gold-500 rounded-lg hover:bg-gold-400"
               >
                 New Case
               </button>
@@ -576,15 +585,15 @@ export function TicketQueueView({
           </div>
         ) : (
           <table className="w-full text-left border-collapse min-w-[980px]">
-            <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200">
-              <tr className="text-xs font-medium text-slate-500">
+            <thead className="sticky top-0 z-10 bg-obsidian-900 border-b border-obsidian-700">
+              <tr className="text-xs font-medium text-zinc-400">
                 <th className="w-11 pl-6 pr-2 py-2.5">
                   <input
                     type="checkbox"
                     checked={allVisibleSelected}
                     onChange={toggleSelectAll}
                     aria-label="Select all visible cases"
-                    className="w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700 cursor-pointer"
+                    className="w-4 h-4 rounded border-obsidian-700 bg-obsidian-850 accent-gold-500 cursor-pointer"
                   />
                 </th>
                 <th className="w-32 px-3 py-2.5 whitespace-nowrap">Case ID</th>
@@ -603,7 +612,7 @@ export function TicketQueueView({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
+            <tbody className="divide-y divide-obsidian-800 text-sm">
               {filteredTickets.map((ticket) => {
                 const motorist = ticket.motoristId
                   ? motoristById.get(ticket.motoristId)
@@ -613,6 +622,7 @@ export function TicketQueueView({
                   ? agentById.get(ticket.assigneeId)
                   : null;
                 const sla = evaluateSla(ticket);
+                const ltoRecord = ltoByTicketId.get(ticket.id);
                 const isChecked = activeSelectedIds.includes(ticket.id);
                 const linkedRefs = [
                   ticket.linkedTripId,
@@ -626,7 +636,7 @@ export function TicketQueueView({
                     key={ticket.id}
                     onClick={() => onSelectTicket(ticket.id)}
                     className={`group cursor-pointer transition-colors ${
-                      isChecked ? 'bg-blue-50/40' : 'hover:bg-slate-50'
+                      isChecked ? 'bg-gold-950/80' : 'hover:bg-obsidian-900'
                     }`}
                   >
                     <td
@@ -638,25 +648,25 @@ export function TicketQueueView({
                         checked={isChecked}
                         onChange={() => toggleSelectOne(ticket.id)}
                         aria-label={`Select case ${ticket.id}`}
-                        className="w-4 h-4 rounded border-slate-300 text-blue-700 focus:ring-blue-700 cursor-pointer"
+                        className="w-4 h-4 rounded border-obsidian-700 bg-obsidian-850 accent-gold-500 cursor-pointer"
                       />
                     </td>
 
                     <td className="px-3 py-3 align-middle whitespace-nowrap">
-                      <div className="font-mono text-xs font-medium tabular-nums text-slate-700">
+                      <div className="font-mono text-xs font-medium tabular-nums text-gold-300">
                         {ticket.id}
                       </div>
-                      <div className="font-mono text-[11px] tabular-nums text-slate-400">
+                      <div className="font-mono text-[11px] tabular-nums text-zinc-500">
                         {ticket.dynamicsSync.externalCaseId}
                       </div>
                     </td>
 
                     <td className="px-3 py-3 align-middle max-w-md">
-                      <div className="font-medium text-slate-900 group-hover:text-blue-700 transition-colors truncate">
+                      <div className="font-medium text-zinc-100 group-hover:text-gold-300 transition-colors truncate">
                         {ticket.subject}
                       </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500 truncate">
-                        <span className="font-medium text-slate-700">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-xs text-zinc-400 truncate">
+                        <span className="font-medium text-zinc-300">
                           {motorist?.name ??
                             (ticket.linkedLaneId
                               ? `Lane ${ticket.linkedLaneId}`
@@ -665,7 +675,7 @@ export function TicketQueueView({
                         {primaryPlate && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono text-[11px] text-slate-600">
+                            <span className="font-mono text-[11px] text-zinc-300">
                               {primaryPlate}
                             </span>
                           </>
@@ -673,15 +683,23 @@ export function TicketQueueView({
                         {linkedRefs.length > 0 && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="font-mono text-[11px] text-blue-700">
+                            <span className="font-mono text-[11px] text-gold-400">
                               {linkedRefs.join(', ')}
+                            </span>
+                          </>
+                        )}
+                        {ltoRecord && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className={getLtoStatusTextClass(ltoRecord.status)}>
+                              LTO: {LTO_STATUS_LABELS[ltoRecord.status]}
                             </span>
                           </>
                         )}
                         {ticket.dynamicsSync.syncState !== 'synced' && (
                           <>
                             <span aria-hidden="true">·</span>
-                            <span className="text-amber-700 font-medium">
+                            <span className="text-gold-400 font-medium">
                               D365 retry pending
                             </span>
                           </>
@@ -690,7 +708,7 @@ export function TicketQueueView({
                     </td>
 
                     <td className="px-3 py-3 align-middle text-xs whitespace-nowrap">
-                      <div className="text-slate-800 font-medium">
+                      <div className="text-zinc-200 font-medium">
                         {QUEUE_TYPE_LABELS[ticket.queueType]}
                       </div>
                       <div
@@ -722,12 +740,12 @@ export function TicketQueueView({
                             avatarUrl={assignee.avatarUrl}
                             size="xs"
                           />
-                          <span className="text-xs text-slate-700 truncate">
+                          <span className="text-xs text-zinc-300 truncate">
                             {assignee.name}
                           </span>
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">Unassigned</span>
+                        <span className="text-xs text-zinc-500">Unassigned</span>
                       )}
                     </td>
 
@@ -737,7 +755,7 @@ export function TicketQueueView({
                       {sla.label}
                     </td>
 
-                    <td className="pl-3 pr-6 py-3 align-middle text-right font-mono text-xs tabular-nums text-slate-500 whitespace-nowrap">
+                    <td className="pl-3 pr-6 py-3 align-middle text-right font-mono text-xs tabular-nums text-zinc-400 whitespace-nowrap">
                       {formatRelativeTime(ticket.updatedAtUtc)}
                     </td>
                   </tr>
@@ -749,7 +767,7 @@ export function TicketQueueView({
       </div>
 
       {/* Quiet footer */}
-      <div className="px-6 py-2.5 border-t border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 shrink-0">
+      <div className="px-6 py-2.5 border-t border-obsidian-700 bg-obsidian-900 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400 shrink-0">
         <span className="font-mono tabular-nums">
           Showing {filteredTickets.length} of {tickets.length} cases · All times displayed in Manila Time (PHT)
         </span>

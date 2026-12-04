@@ -9,6 +9,10 @@ import {
   CaseStatus,
   CrmState,
   DispatchIncidentRecord,
+  LtoDivision,
+  LtoEndorsementCategory,
+  LtoTransmittalRecord,
+  LtoTransmittalStatus,
   Motorist,
   OutboxEvent,
   ReplyMacro,
@@ -19,6 +23,8 @@ import {
 } from '../types/crm';
 import {
   formatPhpFromCentavos,
+  LTO_DIVISION_SHORT,
+  LTO_STATUS_LABELS,
   makeCorrelationId,
   PRIORITY_LABELS,
   RESOLUTION_CODE_LABELS,
@@ -28,7 +34,7 @@ import {
   STATUS_LABELS,
 } from '../utils/formatters';
 
-const STORAGE_KEY = 'westpass_crm_state_v3';
+const STORAGE_KEY = 'westpass_crm_state_v4';
 
 function loadInitialState(): CrmState {
   try {
@@ -41,7 +47,8 @@ function loadInitialState(): CrmState {
       !Array.isArray(parsed.motorists) ||
       !Array.isArray(parsed.trips) ||
       !Array.isArray(parsed.notices) ||
-      !Array.isArray(parsed.agents)
+      !Array.isArray(parsed.agents) ||
+      !Array.isArray(parsed.ltoTransmittals)
     ) {
       return createSeedData();
     }
@@ -1334,6 +1341,392 @@ export function useCrmStore() {
     });
   }, []);
 
+  const buildAttachmentsForTicket = (
+    current: CrmState,
+    ticket: Ticket
+  ): string[] => {
+    const attachments: string[] = [];
+    if (ticket.linkedNoticeId) {
+      const notice = current.notices.find((n) => n.id === ticket.linkedNoticeId);
+      attachments.push(`Notice ${ticket.linkedNoticeId} (Simulated Test Notice)`);
+      if (notice?.evidenceId) {
+        attachments.push(`Lane Capture Frame ${notice.evidenceId}`);
+      }
+    }
+    if (ticket.linkedTripId) {
+      attachments.push(`Trip Tariff Record ${ticket.linkedTripId}`);
+    }
+    if (ticket.linkedIncidentId) {
+      attachments.push(
+        `Field Dispatch Summary ${ticket.linkedIncidentId} (Separate from billing validity)`
+      );
+    }
+    if (ticket.linkedLaneId) {
+      attachments.push(`Lane Telemetry Log ${ticket.linkedLaneId}`);
+    }
+    if (attachments.length === 0) {
+      attachments.push(`Case Summary ${ticket.id} (Internal CRM notes excluded)`);
+    }
+    return attachments;
+  };
+
+  const createLtoTransmittal = useCallback(
+    (input: {
+      ticketId: string;
+      division: LtoDivision;
+      category: LtoEndorsementCategory;
+      summaryRemarks: string;
+      transmitNow: boolean;
+    }): { transmittalId: string; status: LtoTransmittalStatus } | null => {
+      const current = stateRef.current;
+      const ticket = current.tickets.find((t) => t.id === input.ticketId);
+      if (!ticket || !input.summaryRemarks.trim()) return null;
+
+      const actor =
+        current.agents.find((a) => a.id === current.activeAgentId)?.name ??
+        'Agent';
+      const nowUtc = new Date().toISOString();
+      const transmittalId = `LTO-MO-2026-${String(current.nextLtoRefNumber).padStart(4, '0')}`;
+      const batchId = input.transmitNow
+        ? `LTO-BATCH-2026-${String(current.nextLtoBatchNumber).padStart(3, '0')}`
+        : null;
+      const motorist = ticket.motoristId
+        ? current.motorists.find((m) => m.id === ticket.motoristId)
+        : undefined;
+      const notice = ticket.linkedNoticeId
+        ? current.notices.find((n) => n.id === ticket.linkedNoticeId)
+        : undefined;
+      const plateNumber =
+        notice?.plateRead ?? motorist?.vehicles[0]?.plateNumber ?? null;
+
+      const status: LtoTransmittalStatus = input.transmitNow
+        ? 'submitted'
+        : 'queued';
+
+      const newRecord: LtoTransmittalRecord = {
+        id: transmittalId,
+        batchId,
+        ticketId: ticket.id,
+        division: input.division,
+        category: input.category,
+        status,
+        plateNumber,
+        linkedNoticeId: ticket.linkedNoticeId,
+        linkedTripId: ticket.linkedTripId,
+        linkedIncidentId: ticket.linkedIncidentId,
+        summaryRemarks: input.summaryRemarks.trim(),
+        includedAttachments: buildAttachmentsForTicket(current, ticket),
+        preparedBy: actor,
+        transmittedBy: input.transmitNow ? actor : null,
+        createdAtUtc: nowUtc,
+        transmittedAtUtc: input.transmitNow ? nowUtc : null,
+        acknowledgedAtUtc: null,
+        ltoReceivingRef: null,
+        ltoFeedbackNote: null,
+        isSimulated: true,
+      };
+
+      const threadNote = input.transmitNow
+        ? `${actor} transmitted case packet ${transmittalId} (${batchId}) to ${LTO_DIVISION_SHORT[input.division]}. Internal CRM notes excluded.`
+        : `${actor} queued case packet ${transmittalId} for transmittal to ${LTO_DIVISION_SHORT[input.division]}.`;
+
+      const outboxEvent: OutboxEvent = {
+        eventId: `evt_wp_${Date.now().toString(36)}`,
+        eventType: 'lto.transmittal.submitted.v1',
+        entityId: ticket.id,
+        entityVersion: ticket.version + 1,
+        occurredAtUtc: nowUtc,
+        correlationId: ticket.correlationId,
+        deliveryState: 'delivered',
+        summary: input.transmitNow
+          ? `Transmittal ${transmittalId} (${batchId}) dispatched to ${LTO_DIVISION_SHORT[input.division]}.`
+          : `Transmittal ${transmittalId} queued for LTO Main Office dispatch.`,
+      };
+
+      const auditEntry: AuditEntry = {
+        id: `aud_${Date.now()}`,
+        actor,
+        action: input.transmitNow
+          ? 'lto.transmittal_submitted'
+          : 'lto.transmittal_queued',
+        entityType: 'lto',
+        entityId: transmittalId,
+        reason: `${ticket.id} → ${LTO_DIVISION_SHORT[input.division]}: ${input.summaryRemarks.trim()}`,
+        timestampUtc: nowUtc,
+        correlationId: ticket.correlationId,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        nextLtoRefNumber: prev.nextLtoRefNumber + 1,
+        nextLtoBatchNumber: input.transmitNow
+          ? prev.nextLtoBatchNumber + 1
+          : prev.nextLtoBatchNumber,
+        ltoTransmittals: [newRecord, ...prev.ltoTransmittals],
+        tickets: prev.tickets.map((t) =>
+          t.id === ticket.id
+            ? {
+                ...t,
+                version: t.version + 1,
+                updatedAtUtc: nowUtc,
+                thread: [
+                  ...t.thread,
+                  {
+                    id: `evt_${Date.now()}_lto`,
+                    type: 'system_event',
+                    authorId: 'system',
+                    authorName: 'System',
+                    body: threadNote,
+                    createdAtUtc: nowUtc,
+                  },
+                ],
+              }
+            : t
+        ),
+        outbox: [outboxEvent, ...prev.outbox],
+        auditLog: [auditEntry, ...prev.auditLog],
+      }));
+
+      return { transmittalId, status };
+    },
+    []
+  );
+
+  const batchTransmitToLto = useCallback(
+    (input: {
+      ticketIds: string[];
+      division: LtoDivision;
+      category: LtoEndorsementCategory;
+      summaryRemarks: string;
+    }): { batchId: string; count: number } | null => {
+      const current = stateRef.current;
+      const targetTickets = current.tickets.filter((t) =>
+        input.ticketIds.includes(t.id)
+      );
+      if (targetTickets.length === 0 || !input.summaryRemarks.trim()) {
+        return null;
+      }
+
+      const actor =
+        current.agents.find((a) => a.id === current.activeAgentId)?.name ??
+        'Agent';
+      const nowUtc = new Date().toISOString();
+      const batchId = `LTO-BATCH-2026-${String(current.nextLtoBatchNumber).padStart(3, '0')}`;
+      const correlationId = makeCorrelationId();
+
+      const createdRecords: LtoTransmittalRecord[] = [];
+      let nextRef = current.nextLtoRefNumber;
+
+      for (const ticket of targetTickets) {
+        const transmittalId = `LTO-MO-2026-${String(nextRef).padStart(4, '0')}`;
+        nextRef += 1;
+        const motorist = ticket.motoristId
+          ? current.motorists.find((m) => m.id === ticket.motoristId)
+          : undefined;
+        const notice = ticket.linkedNoticeId
+          ? current.notices.find((n) => n.id === ticket.linkedNoticeId)
+          : undefined;
+        const plateNumber =
+          notice?.plateRead ?? motorist?.vehicles[0]?.plateNumber ?? null;
+
+        createdRecords.push({
+          id: transmittalId,
+          batchId,
+          ticketId: ticket.id,
+          division: input.division,
+          category: input.category,
+          status: 'submitted',
+          plateNumber,
+          linkedNoticeId: ticket.linkedNoticeId,
+          linkedTripId: ticket.linkedTripId,
+          linkedIncidentId: ticket.linkedIncidentId,
+          summaryRemarks: input.summaryRemarks.trim(),
+          includedAttachments: buildAttachmentsForTicket(current, ticket),
+          preparedBy: actor,
+          transmittedBy: actor,
+          createdAtUtc: nowUtc,
+          transmittedAtUtc: nowUtc,
+          acknowledgedAtUtc: null,
+          ltoReceivingRef: null,
+          ltoFeedbackNote: null,
+          isSimulated: true,
+        });
+      }
+
+      const recordByTicketId = new Map(
+        createdRecords.map((r) => [r.ticketId, r])
+      );
+
+      const outboxEvent: OutboxEvent = {
+        eventId: `evt_wp_${Date.now().toString(36)}`,
+        eventType: 'lto.transmittal.submitted.v1',
+        entityId: batchId,
+        entityVersion: 1,
+        occurredAtUtc: nowUtc,
+        correlationId,
+        deliveryState: 'delivered',
+        summary: `Batch ${batchId} (${createdRecords.length} cases) transmitted to ${LTO_DIVISION_SHORT[input.division]}.`,
+      };
+
+      const auditEntry: AuditEntry = {
+        id: `aud_${Date.now()}`,
+        actor,
+        action: 'lto.batch_transmitted',
+        entityType: 'lto',
+        entityId: batchId,
+        reason: `Transmitted ${createdRecords.length} case packets to ${LTO_DIVISION_SHORT[input.division]}: ${input.summaryRemarks.trim()}`,
+        timestampUtc: nowUtc,
+        correlationId,
+      };
+
+      setState((prev) => ({
+        ...prev,
+        nextLtoRefNumber: nextRef,
+        nextLtoBatchNumber: prev.nextLtoBatchNumber + 1,
+        ltoTransmittals: [...createdRecords, ...prev.ltoTransmittals],
+        tickets: prev.tickets.map((t) => {
+          const rec = recordByTicketId.get(t.id);
+          if (!rec) return t;
+          return {
+            ...t,
+            version: t.version + 1,
+            updatedAtUtc: nowUtc,
+            thread: [
+              ...t.thread,
+              {
+                id: `evt_${Date.now()}_${t.id}`,
+                type: 'system_event',
+                authorId: 'system',
+                authorName: 'System',
+                body: `${actor} transmitted case in ${batchId} (${rec.id}) to ${LTO_DIVISION_SHORT[input.division]}. Internal CRM notes excluded.`,
+                createdAtUtc: nowUtc,
+              },
+            ],
+          };
+        }),
+        outbox: [outboxEvent, ...prev.outbox],
+        auditLog: [auditEntry, ...prev.auditLog],
+      }));
+
+      return { batchId, count: createdRecords.length };
+    },
+    []
+  );
+
+  const updateLtoTransmittalStatus = useCallback(
+    (
+      transmittalId: string,
+      nextStatus: LtoTransmittalStatus,
+      feedbackNote?: string
+    ) => {
+      const nowUtc = new Date().toISOString();
+
+      setState((prev) => {
+        const actor =
+          prev.agents.find((a) => a.id === prev.activeAgentId)?.name ?? 'Agent';
+        const target = prev.ltoTransmittals.find((r) => r.id === transmittalId);
+        if (!target) return prev;
+
+        const ticket = prev.tickets.find((t) => t.id === target.ticketId);
+        const batchId =
+          nextStatus === 'submitted' && !target.batchId
+            ? `LTO-BATCH-2026-${String(prev.nextLtoBatchNumber).padStart(3, '0')}`
+            : target.batchId;
+        const ltoReceivingRef =
+          nextStatus === 'acknowledged' && !target.ltoReceivingRef
+            ? `EASTAVE-RCV-2026-${Math.floor(1000 + Math.random() * 8999)}`
+            : target.ltoReceivingRef;
+
+        const updatedTransmittals = prev.ltoTransmittals.map((r) =>
+          r.id === transmittalId
+            ? {
+                ...r,
+                batchId,
+                status: nextStatus,
+                transmittedBy:
+                  nextStatus === 'submitted' ? r.transmittedBy ?? actor : r.transmittedBy,
+                transmittedAtUtc:
+                  nextStatus === 'submitted'
+                    ? r.transmittedAtUtc ?? nowUtc
+                    : r.transmittedAtUtc,
+                acknowledgedAtUtc:
+                  nextStatus === 'acknowledged'
+                    ? r.acknowledgedAtUtc ?? nowUtc
+                    : r.acknowledgedAtUtc,
+                ltoReceivingRef,
+                ltoFeedbackNote: feedbackNote?.trim() || r.ltoFeedbackNote,
+              }
+            : r
+        );
+
+        const outboxEvt: OutboxEvent = {
+          eventId: `evt_wp_${Date.now().toString(36)}`,
+          eventType:
+            nextStatus === 'submitted'
+              ? 'lto.transmittal.submitted.v1'
+              : 'lto.transmittal.updated.v1',
+          entityId: target.ticketId,
+          entityVersion: (ticket?.version ?? 1) + 1,
+          occurredAtUtc: nowUtc,
+          correlationId: ticket?.correlationId ?? makeCorrelationId(),
+          deliveryState: 'delivered',
+          summary: `${transmittalId} updated to ${LTO_STATUS_LABELS[nextStatus]}${
+            ltoReceivingRef ? ` (${ltoReceivingRef})` : ''
+          }.`,
+        };
+
+        const auditEntry: AuditEntry = {
+          id: `aud_${Date.now()}`,
+          actor,
+          action: `lto.status_${nextStatus}`,
+          entityType: 'lto',
+          entityId: transmittalId,
+          reason:
+            feedbackNote?.trim() ||
+            `Updated LTO Main Office status to ${LTO_STATUS_LABELS[nextStatus]}${
+              ltoReceivingRef ? ` — Receiving Ref ${ltoReceivingRef}` : ''
+            }`,
+          timestampUtc: nowUtc,
+          correlationId: ticket?.correlationId ?? makeCorrelationId(),
+        };
+
+        return {
+          ...prev,
+          nextLtoBatchNumber:
+            nextStatus === 'submitted' && !target.batchId
+              ? prev.nextLtoBatchNumber + 1
+              : prev.nextLtoBatchNumber,
+          ltoTransmittals: updatedTransmittals,
+          tickets: prev.tickets.map((t) =>
+            t.id === target.ticketId
+              ? {
+                  ...t,
+                  version: t.version + 1,
+                  updatedAtUtc: nowUtc,
+                  thread: [
+                    ...t.thread,
+                    {
+                      id: `evt_${Date.now()}_ltost`,
+                      type: 'system_event',
+                      authorId: 'system',
+                      authorName: 'System',
+                      body: `LTO Main Office transmittal ${transmittalId} marked ${LTO_STATUS_LABELS[nextStatus]}${
+                        ltoReceivingRef ? ` (East Ave. Ref: ${ltoReceivingRef})` : ''
+                      }${feedbackNote?.trim() ? ` — ${feedbackNote.trim()}` : ''}.`,
+                      createdAtUtc: nowUtc,
+                    },
+                  ],
+                }
+              : t
+          ),
+          outbox: [outboxEvt, ...prev.outbox],
+          auditLog: [auditEntry, ...prev.auditLog],
+        };
+      });
+    },
+    []
+  );
+
   const createMacro = useCallback(
     (input: Omit<ReplyMacro, 'id' | 'updatedAtUtc'>) => {
       const newMacro: ReplyMacro = {
@@ -1395,6 +1788,9 @@ export function useCrmStore() {
     setAdapterMode,
     setSimulateAdapterFailure,
     retryDynamicsSync,
+    createLtoTransmittal,
+    batchTransmitToLto,
+    updateLtoTransmittalStatus,
     createMacro,
     updateMacro,
     deleteMacro,

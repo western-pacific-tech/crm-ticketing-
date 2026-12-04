@@ -2,6 +2,9 @@ import {
   CasePriority,
   CaseQueueType,
   CaseStatus,
+  LtoDivision,
+  LtoEndorsementCategory,
+  LtoTransmittalStatus,
   ResolutionCode,
   SourceApp,
   Ticket,
@@ -83,43 +86,85 @@ export const RESOLUTION_CODE_LABELS: Record<ResolutionCode, string> = {
 export function getStatusTextClass(status: CaseStatus): string {
   switch (status) {
     case 'open':
-      return 'text-blue-700 font-medium';
+      return 'text-gold-400 font-medium';
     case 'in_progress':
-      return 'text-slate-900 font-medium';
+      return 'text-zinc-100 font-medium';
     case 'waiting_customer':
-      return 'text-amber-700 font-medium';
+      return 'text-amber-300 font-medium';
     case 'resolved':
-      return 'text-emerald-700 font-medium';
+      return 'text-emerald-400 font-medium';
     case 'closed':
-      return 'text-slate-500 font-medium';
+      return 'text-zinc-400 font-medium';
   }
 }
 
 export function getPriorityTextClass(priority: CasePriority): string {
   switch (priority) {
     case 'urgent':
-      return 'text-red-700 font-semibold';
+      return 'text-red-400 font-semibold';
     case 'high':
-      return 'text-amber-700 font-medium';
+      return 'text-gold-400 font-medium';
     case 'medium':
-      return 'text-slate-700 font-medium';
+      return 'text-zinc-200 font-medium';
     case 'low':
-      return 'text-slate-500';
+      return 'text-zinc-400';
+  }
+}
+
+export const LTO_DIVISION_LABELS: Record<LtoDivision, string> = {
+  tas_main_office: 'Traffic Adjudication Service (TAS) — East Ave.',
+  les_main_office: 'Law Enforcement Service (LES) — East Ave.',
+  operations_ltms: 'Operations / LTMS Plate Verification — Main Office',
+};
+
+export const LTO_DIVISION_SHORT: Record<LtoDivision, string> = {
+  tas_main_office: 'LTO Main Office · TAS',
+  les_main_office: 'LTO Main Office · LES',
+  operations_ltms: 'LTO Main Office · LTMS Ops',
+};
+
+export const LTO_CATEGORY_LABELS: Record<LtoEndorsementCategory, string> = {
+  violation_alarm: 'Confirmed Violation / Alarm Endorsement',
+  unpaid_toll_evasion: 'Unpaid Toll Evasion Escalation',
+  plate_verification: 'Plate & MV Registration Verification',
+  roadside_incident_report: 'Roadside Enforcement / Field Incident Report',
+};
+
+export const LTO_STATUS_LABELS: Record<LtoTransmittalStatus, string> = {
+  queued: 'Queued for Transmittal',
+  submitted: 'Sent to LTO Main Office',
+  acknowledged: 'Acknowledged (East Ave.)',
+  returned: 'Returned for Info',
+  adjudicated: 'Adjudicated / Closed',
+};
+
+export function getLtoStatusTextClass(status: LtoTransmittalStatus): string {
+  switch (status) {
+    case 'queued':
+      return 'text-zinc-300 font-medium';
+    case 'submitted':
+      return 'text-gold-400 font-medium';
+    case 'acknowledged':
+      return 'text-emerald-400 font-medium';
+    case 'returned':
+      return 'text-amber-300 font-medium';
+    case 'adjudicated':
+      return 'text-zinc-400 font-medium';
   }
 }
 
 export function getSourceAppTextClass(sourceApp: SourceApp): string {
   switch (sourceApp) {
     case 'customer_mobile':
-      return 'text-blue-700';
+      return 'text-gold-300';
     case 'command_center':
-      return 'text-slate-800';
+      return 'text-zinc-200';
     case 'field_officer_app':
-      return 'text-emerald-700';
+      return 'text-emerald-400';
     case 'toll_lane_simulator':
-      return 'text-amber-700';
+      return 'text-amber-300';
     case 'crm_direct':
-      return 'text-slate-500';
+      return 'text-zinc-400';
   }
 }
 
@@ -181,14 +226,14 @@ export function evaluateSla(ticket: Ticket): SlaEvaluation {
       return {
         state: 'met',
         label: 'SLA Met',
-        textClass: 'text-emerald-700',
+        textClass: 'text-emerald-400',
         msRemaining: Infinity,
       };
     }
     return {
       state: 'breached',
       label: 'Resolved Late',
-      textClass: 'text-amber-700',
+      textClass: 'text-amber-300',
       msRemaining: doneMs - dueMs,
     };
   }
@@ -210,7 +255,7 @@ export function evaluateSla(ticket: Ticket): SlaEvaluation {
     return {
       state: 'breached',
       label: `Overdue ${formatSpan(absMins)}`,
-      textClass: 'text-red-700 font-medium',
+      textClass: 'text-red-400 font-medium',
       msRemaining: diffMs,
     };
   }
@@ -219,7 +264,7 @@ export function evaluateSla(ticket: Ticket): SlaEvaluation {
     return {
       state: 'at_risk',
       label: `${formatSpan(absMins)} left`,
-      textClass: 'text-amber-700 font-medium',
+      textClass: 'text-gold-400 font-medium',
       msRemaining: diffMs,
     };
   }
@@ -227,7 +272,7 @@ export function evaluateSla(ticket: Ticket): SlaEvaluation {
   return {
     state: 'on_track',
     label: `${formatSpan(absMins)} left`,
-    textClass: 'text-slate-600',
+    textClass: 'text-zinc-400',
     msRemaining: diffMs,
   };
 }

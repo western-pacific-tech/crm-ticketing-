@@ -152,67 +152,67 @@ export function ReportsView({
   const maxCount = Math.max(1, tickets.length);
 
   return (
-    <div className="flex-1 overflow-y-auto bg-white">
-      <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-slate-200 bg-slate-50/60">
-        <div className="px-6 py-5 border-r border-b lg:border-b-0 border-slate-200">
-          <div className="text-xs font-medium text-slate-500">Total Cases</div>
-          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-slate-900">
+    <div className="flex-1 overflow-y-auto bg-obsidian-950">
+      <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-obsidian-700 bg-obsidian-900">
+        <div className="px-6 py-5 border-r border-b lg:border-b-0 border-obsidian-700">
+          <div className="text-xs font-medium text-zinc-400">Total Cases</div>
+          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-zinc-100">
             {metrics.total}
           </div>
-          <div className="mt-0.5 text-xs text-slate-500">
+          <div className="mt-0.5 text-xs text-zinc-400">
             {metrics.activeCount} active · {metrics.resolvedCount} closed/resolved
           </div>
         </div>
 
-        <div className="px-6 py-5 lg:border-r border-b lg:border-b-0 border-slate-200">
-          <div className="text-xs font-medium text-slate-500">
+        <div className="px-6 py-5 lg:border-r border-b lg:border-b-0 border-obsidian-700">
+          <div className="text-xs font-medium text-zinc-400">
             SLA Compliance
           </div>
           <div
             className={`mt-1 font-mono text-2xl font-semibold tabular-nums ${
               metrics.slaCompliancePct >= 85
-                ? 'text-emerald-700'
+                ? 'text-emerald-400'
                 : metrics.slaCompliancePct >= 70
-                ? 'text-amber-700'
-                : 'text-red-700'
+                ? 'text-amber-400'
+                : 'text-red-400'
             }`}
           >
             {metrics.slaCompliancePct}%
           </div>
-          <div className="mt-0.5 text-xs text-slate-500">
+          <div className="mt-0.5 text-xs text-zinc-400">
             On track or resolved within target
           </div>
         </div>
 
-        <div className="px-6 py-5 border-r border-slate-200">
-          <div className="text-xs font-medium text-slate-500">
+        <div className="px-6 py-5 border-r border-obsidian-700">
+          <div className="text-xs font-medium text-zinc-400">
             Approved Credits (Simulated)
           </div>
-          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-emerald-700">
+          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-emerald-400">
             {formatPhpFromCentavos(metrics.approvedCentavos)}
           </div>
-          <div className="mt-0.5 text-xs text-slate-500">
+          <div className="mt-0.5 text-xs text-zinc-400">
             Posted to motorist test wallets
           </div>
         </div>
 
         <div className="px-6 py-5">
-          <div className="text-xs font-medium text-slate-500">
+          <div className="text-xs font-medium text-zinc-400">
             Pending Approval (Simulated)
           </div>
-          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-amber-700">
+          <div className="mt-1 font-mono text-2xl font-semibold tabular-nums text-gold-300">
             {formatPhpFromCentavos(metrics.pendingCentavos)}
           </div>
-          <div className="mt-0.5 text-xs text-slate-500">
+          <div className="mt-0.5 text-xs text-zinc-400">
             Awaiting supervisor review
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 border-b border-slate-200">
-        <section className="p-6 border-b lg:border-b-0 lg:border-r border-slate-200 space-y-7">
+      <div className="grid grid-cols-1 lg:grid-cols-2 border-b border-obsidian-700">
+        <section className="p-6 border-b lg:border-b-0 lg:border-r border-obsidian-700 space-y-7">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-zinc-100">
               Volume by Case Queue
             </h2>
             <div className="mt-4 space-y-3">
@@ -221,16 +221,16 @@ export function ReportsView({
                 return (
                   <div key={row.key} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-zinc-200">
                         {row.label}
                       </span>
-                      <span className="font-mono tabular-nums text-slate-600">
+                      <span className="font-mono tabular-nums text-zinc-400">
                         {row.count} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-obsidian-800 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-blue-700 rounded-full"
+                        className="h-full bg-gold-500 rounded-full"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -240,8 +240,8 @@ export function ReportsView({
             </div>
           </div>
 
-          <div className="pt-6 border-t border-slate-100">
-            <h2 className="text-sm font-semibold text-slate-900">
+          <div className="pt-6 border-t border-obsidian-800">
+            <h2 className="text-sm font-semibold text-zinc-100">
               Volume by Source App
             </h2>
             <div className="mt-4 space-y-3">
@@ -250,16 +250,16 @@ export function ReportsView({
                 return (
                   <div key={row.key} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-zinc-200">
                         {row.label}
                       </span>
-                      <span className="font-mono tabular-nums text-slate-600">
+                      <span className="font-mono tabular-nums text-zinc-400">
                         {row.count} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-obsidian-800 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-slate-800 rounded-full"
+                        className="h-full bg-gold-300/80 rounded-full"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -269,8 +269,8 @@ export function ReportsView({
             </div>
           </div>
 
-          <div className="pt-6 border-t border-slate-100">
-            <h2 className="text-sm font-semibold text-slate-900">
+          <div className="pt-6 border-t border-obsidian-800">
+            <h2 className="text-sm font-semibold text-zinc-100">
               Workflow State Breakdown
             </h2>
             <div className="mt-4 space-y-3">
@@ -279,23 +279,23 @@ export function ReportsView({
                 return (
                   <div key={row.key} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-medium text-slate-700">
+                      <span className="font-medium text-zinc-200">
                         {row.label}
                       </span>
-                      <span className="font-mono tabular-nums text-slate-600">
+                      <span className="font-mono tabular-nums text-zinc-400">
                         {row.count} ({pct}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-2 w-full bg-obsidian-800 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
                           row.key === 'resolved'
-                            ? 'bg-emerald-600'
+                            ? 'bg-emerald-500'
                             : row.key === 'waiting_customer'
-                            ? 'bg-amber-600'
+                            ? 'bg-amber-400'
                             : row.key === 'open'
-                            ? 'bg-blue-700'
-                            : 'bg-slate-700'
+                            ? 'bg-gold-500'
+                            : 'bg-zinc-500'
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -309,24 +309,24 @@ export function ReportsView({
 
         <section className="p-6 space-y-7">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-zinc-100">
               Resolution Codes Recorded
             </h2>
             {byResolution.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-zinc-400">
                 No cases resolved with a resolution code yet.
               </p>
             ) : (
-              <ul className="mt-3 divide-y divide-slate-100 text-xs">
+              <ul className="mt-3 divide-y divide-obsidian-800 text-xs">
                 {byResolution.map(([code, count]) => (
                   <li
                     key={code}
                     className="py-2 flex items-center justify-between"
                   >
-                    <span className="font-medium text-slate-800">
+                    <span className="font-medium text-zinc-200">
                       {RESOLUTION_CODE_LABELS[code]}
                     </span>
-                    <span className="font-mono tabular-nums text-slate-600">
+                    <span className="font-mono tabular-nums text-gold-300">
                       {count}
                     </span>
                   </li>
@@ -335,20 +335,20 @@ export function ReportsView({
             )}
           </div>
 
-          <div className="pt-6 border-t border-slate-100">
-            <h2 className="text-sm font-semibold text-slate-900">
+          <div className="pt-6 border-t border-obsidian-800">
+            <h2 className="text-sm font-semibold text-zinc-100">
               CRM Team Workload
             </h2>
             <table className="mt-3 w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
+                <tr className="border-b border-obsidian-700 text-zinc-400">
                   <th className="py-2 font-medium">Agent</th>
                   <th className="py-2 text-right font-medium">Active</th>
                   <th className="py-2 text-right font-medium">Resolved</th>
                   <th className="py-2 text-right font-medium">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-obsidian-800">
                 {agentWorkload.map((row) => (
                   <tr key={row.agent.id}>
                     <td className="py-2.5">
@@ -359,22 +359,22 @@ export function ReportsView({
                           size="xs"
                         />
                         <div>
-                          <div className="font-medium text-slate-900">
+                          <div className="font-medium text-zinc-100">
                             {row.agent.name}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-zinc-400">
                             {row.agent.role}
                           </div>
                         </div>
                       </div>
                     </td>
-                    <td className="py-2.5 text-right font-mono tabular-nums text-blue-700 font-medium">
+                    <td className="py-2.5 text-right font-mono tabular-nums text-gold-400 font-medium">
                       {row.active}
                     </td>
-                    <td className="py-2.5 text-right font-mono tabular-nums text-emerald-700">
+                    <td className="py-2.5 text-right font-mono tabular-nums text-emerald-400">
                       {row.resolved}
                     </td>
-                    <td className="py-2.5 text-right font-mono tabular-nums text-slate-900 font-medium">
+                    <td className="py-2.5 text-right font-mono tabular-nums text-zinc-100 font-medium">
                       {row.total}
                     </td>
                   </tr>
@@ -386,12 +386,12 @@ export function ReportsView({
       </div>
 
       {/* Resettable Synthetic Data Pack Utility (PDF Section 2 & 6) */}
-      <section className="p-6 flex flex-wrap items-center justify-between gap-4 bg-slate-50/50">
+      <section className="p-6 flex flex-wrap items-center justify-between gap-4 bg-obsidian-900">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="text-sm font-semibold text-zinc-100">
             Synthetic Data Pack &amp; Exports
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-xs text-zinc-400 mt-0.5">
             {tickets.length} CRM cases and {motorists.length} test motorist accounts stored locally. Reset restores all QA scenarios cleanly.
           </p>
         </div>
@@ -400,7 +400,7 @@ export function ReportsView({
           <button
             type="button"
             onClick={onExportCsv}
-            className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3.5 py-2 text-xs font-medium text-zinc-200 bg-obsidian-850 border border-obsidian-700 hover:bg-obsidian-800 hover:border-gold-500/40 hover:text-gold-300 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export Cases CSV</span>
@@ -408,7 +408,7 @@ export function ReportsView({
           <button
             type="button"
             onClick={onExportJson}
-            className="px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="px-3.5 py-2 text-xs font-medium text-zinc-200 bg-obsidian-850 border border-obsidian-700 hover:bg-obsidian-800 hover:border-gold-500/40 hover:text-gold-300 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export JSON Pack</span>
@@ -422,14 +422,14 @@ export function ReportsView({
                   onResetDemoData();
                   setConfirmReset(false);
                 }}
-                className="px-3.5 py-2 text-xs font-medium text-white bg-red-700 hover:bg-red-800 rounded-lg whitespace-nowrap"
+                className="px-3.5 py-2 text-xs font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg whitespace-nowrap transition-colors"
               >
                 Confirm Reset Pack
               </button>
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="px-3 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-200 rounded-lg"
+                className="px-3 py-2 text-xs font-medium text-zinc-300 bg-obsidian-850 border border-obsidian-700 hover:bg-obsidian-800 rounded-lg"
               >
                 Cancel
               </button>
@@ -438,7 +438,7 @@ export function ReportsView({
             <button
               type="button"
               onClick={() => setConfirmReset(true)}
-              className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-red-700 bg-white border border-slate-200 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="px-3.5 py-2 text-xs font-medium text-red-400 bg-obsidian-950 border border-red-500/35 hover:bg-red-500/10 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Synthetic Pack</span>

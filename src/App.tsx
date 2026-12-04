@@ -4,6 +4,7 @@ import { AdapterAuditView } from './components/AdapterAuditView';
 import { AppIntakeView } from './components/AppIntakeView';
 import { DashboardView } from './components/DashboardView';
 import { LinkedRecordsView } from './components/LinkedRecordsView';
+import { LtoTransmittalView } from './components/LtoTransmittalView';
 import { MacrosView } from './components/MacrosView';
 import { MotoristsView } from './components/MotoristsView';
 import { NewTicketModal } from './components/NewTicketModal';
@@ -22,6 +23,7 @@ import {
   downloadCsv,
   evaluateSla,
   formatManilaTime,
+  LTO_STATUS_LABELS,
   PRIORITY_LABELS,
   QUEUE_TYPE_LABELS,
   SOURCE_APP_LABELS,
@@ -45,6 +47,7 @@ const SECTION_LABELS: Record<NavSection, string> = {
   dashboard: 'Dashboard',
   tickets: 'Case Queues',
   intake: 'App Intake',
+  lto: 'LTO Main Office',
   motorists: 'Motorists',
   records: 'Trips & Notices',
   macros: 'Reply Templates',
@@ -71,6 +74,9 @@ export default function App() {
     setAdapterMode,
     setSimulateAdapterFailure,
     retryDynamicsSync,
+    createLtoTransmittal,
+    batchTransmitToLto,
+    updateLtoTransmittalStatus,
     createMacro,
     updateMacro,
     deleteMacro,
@@ -230,6 +236,7 @@ export default function App() {
   const handleExportCasesCsv = () => {
     const motoristMap = new Map(state.motorists.map((m) => [m.id, m]));
     const agentMap = new Map(state.agents.map((a) => [a.id, a]));
+    const ltoMap = new Map(state.ltoTransmittals.map((r) => [r.ticketId, r]));
 
     const headers = [
       'Case ID',
@@ -244,6 +251,8 @@ export default function App() {
       'Linked Trip',
       'Linked Notice',
       'Linked Incident',
+      'LTO Transmittal Ref',
+      'LTO Status',
       'Owner',
       'SLA',
       'Updated (PHT)',
@@ -251,6 +260,7 @@ export default function App() {
 
     const rows = state.tickets.map((t) => {
       const mot = t.motoristId ? motoristMap.get(t.motoristId) : undefined;
+      const lto = ltoMap.get(t.id);
       return [
         t.id,
         t.dynamicsSync.externalCaseId,
@@ -264,6 +274,8 @@ export default function App() {
         t.linkedTripId ?? '',
         t.linkedNoticeId ?? '',
         t.linkedIncidentId ?? '',
+        lto?.id ?? '',
+        lto ? LTO_STATUS_LABELS[lto.status] : '',
         t.assigneeId ? agentMap.get(t.assigneeId)?.name ?? '' : 'Unassigned',
         evaluateSla(t).label,
         formatManilaTime(t.updatedAtUtc),
@@ -324,12 +336,13 @@ export default function App() {
     state.trips.length + state.notices.length + state.incidents.length;
 
   return (
-    <div className="min-h-screen h-screen flex bg-slate-50 text-slate-900 overflow-hidden">
+    <div className="min-h-screen h-screen flex bg-obsidian-950 text-zinc-100 overflow-hidden">
       <Sidebar
         activeSection={activeSection}
         activeQueue={activeQueue}
         queueCounts={queueCounts}
         upstreamCasesCount={upstreamCasesCount}
+        ltoCount={state.ltoTransmittals.length}
         motoristsCount={state.motorists.length}
         recordsCount={recordsCount}
         macrosCount={state.macros.length}
@@ -352,13 +365,13 @@ export default function App() {
 
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* SaaS Top Bar: Contextual Breadcrumbs Left, 1-2 Actions Right */}
-        <header className="h-14 px-4 sm:px-6 bg-white border-b border-slate-200 flex items-center justify-between gap-4 shrink-0">
+        <header className="h-14 px-4 sm:px-6 bg-obsidian-900 border-b border-obsidian-700 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation"
-              className="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 rounded-md"
+              className="lg:hidden p-2 -ml-2 text-zinc-400 hover:text-gold-300 rounded-md"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -373,11 +386,11 @@ export default function App() {
                   setActiveSection('dashboard');
                   setSelectedTicketId(null);
                 }}
-                className="text-slate-500 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0"
+                className="text-zinc-400 hover:text-gold-300 transition-colors whitespace-nowrap shrink-0"
               >
                 CRM Ticketing
               </button>
-              <span className="text-slate-300" aria-hidden="true">
+              <span className="text-zinc-600" aria-hidden="true">
                 /
               </span>
               <button
@@ -385,8 +398,8 @@ export default function App() {
                 onClick={() => setSelectedTicketId(null)}
                 className={`whitespace-nowrap shrink-0 transition-colors ${
                   activeSection === 'tickets' && selectedTicket
-                    ? 'text-slate-500 hover:text-slate-900'
-                    : 'font-semibold text-slate-900'
+                    ? 'text-zinc-400 hover:text-gold-300'
+                    : 'font-semibold text-zinc-100'
                 }`}
               >
                 {SECTION_LABELS[activeSection]}
@@ -395,12 +408,12 @@ export default function App() {
               {activeSection === 'tickets' && !selectedTicket && (
                 <>
                   <span
-                    className="text-slate-300 hidden sm:inline"
+                    className="text-zinc-600 hidden sm:inline"
                     aria-hidden="true"
                   >
                     /
                   </span>
-                  <span className="text-slate-600 hidden sm:inline truncate">
+                  <span className="text-gold-400 hidden sm:inline truncate">
                     {QUEUE_LABELS[activeQueue]}
                   </span>
                 </>
@@ -408,10 +421,10 @@ export default function App() {
 
               {activeSection === 'tickets' && selectedTicket && (
                 <>
-                  <span className="text-slate-300" aria-hidden="true">
+                  <span className="text-zinc-600" aria-hidden="true">
                     /
                   </span>
-                  <span className="font-mono text-xs font-semibold text-slate-900 whitespace-nowrap shrink-0">
+                  <span className="font-mono text-xs font-semibold text-gold-400 whitespace-nowrap shrink-0">
                     {selectedTicket.id}
                   </span>
                 </>
@@ -424,7 +437,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleExportCasesCsv}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-zinc-200 bg-obsidian-850 border border-obsidian-700 rounded-lg hover:bg-obsidian-800 hover:border-gold-500/40 hover:text-gold-300 transition-colors whitespace-nowrap shrink-0"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export CSV</span>
@@ -437,7 +450,7 @@ export default function App() {
                 setNewCaseDefaults(undefined);
                 setNewCaseOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-obsidian-950 bg-gold-500 rounded-lg hover:bg-gold-400 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-400"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>New Case</span>
@@ -452,6 +465,7 @@ export default function App() {
               motorists={state.motorists}
               trips={state.trips}
               notices={state.notices}
+              ltoTransmittals={state.ltoTransmittals}
               agents={state.agents}
               activeAgent={activeAgent}
               auditLog={state.auditLog}
@@ -465,6 +479,10 @@ export default function App() {
               onSelectSourceApp={handleFilterQueueBySource}
               onOpenIntake={() => {
                 setActiveSection('intake');
+                setSelectedTicketId(null);
+              }}
+              onOpenLto={() => {
+                setActiveSection('lto');
                 setSelectedTicketId(null);
               }}
               onOpenAdapter={() => {
@@ -485,6 +503,15 @@ export default function App() {
               onOpenTicket={handleOpenTicket}
               onFilterQueueBySource={handleFilterQueueBySource}
             />
+          ) : activeSection === 'lto' ? (
+            <LtoTransmittalView
+              transmittals={state.ltoTransmittals}
+              tickets={state.tickets}
+              motorists={state.motorists}
+              onOpenTicket={handleOpenTicket}
+              onBatchTransmit={batchTransmitToLto}
+              onUpdateStatus={updateLtoTransmittalStatus}
+            />
           ) : activeSection === 'tickets' && selectedTicket ? (
             <TicketDetailView
               ticket={selectedTicket}
@@ -504,6 +531,9 @@ export default function App() {
               linkedIncident={state.incidents.find(
                 (inc) => inc.id === selectedTicket.linkedIncidentId
               )}
+              ltoTransmittal={state.ltoTransmittals.find(
+                (r) => r.ticketId === selectedTicket.id
+              )}
               relatedTickets={
                 selectedTicket.motoristId
                   ? state.tickets.filter(
@@ -521,6 +551,12 @@ export default function App() {
               onBack={() => setSelectedTicketId(null)}
               onNavigateTicket={handleOpenTicket}
               onNavigateMotorist={handleOpenMotorist}
+              onOpenLtoDesk={() => {
+                setActiveSection('lto');
+                setSelectedTicketId(null);
+              }}
+              onCreateLtoTransmittal={createLtoTransmittal}
+              onUpdateLtoStatus={updateLtoTransmittalStatus}
               onUpdateTicket={updateTicket}
               onAddMessage={addThreadMessage}
               onRequestAdjustment={requestMonetaryAdjustment}
@@ -537,6 +573,7 @@ export default function App() {
               allTickets={state.tickets}
               motorists={state.motorists}
               agents={state.agents}
+              ltoTransmittals={state.ltoTransmittals}
               activeQueue={activeQueue}
               sourceFilter={sourceFilter}
               onChangeSourceFilter={setSourceFilter}

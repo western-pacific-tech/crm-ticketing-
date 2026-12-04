@@ -15,6 +15,8 @@ export function createSeedData(): CrmState {
     simulateAdapterFailure: false,
     nextCaseNumber: 1053,
     nextD365Number: 8422,
+    nextLtoRefNumber: 414,
+    nextLtoBatchNumber: 20,
     agents: [
       {
         id: 'agt_claire',
@@ -800,6 +802,61 @@ export function createSeedData(): CrmState {
         ],
       },
     ],
+    ltoTransmittals: [
+      {
+        id: 'LTO-MO-2026-0413',
+        batchId: 'LTO-BATCH-2026-019',
+        ticketId: 'WP-CASE-1047',
+        division: 'tas_main_office',
+        category: 'violation_alarm',
+        status: 'submitted',
+        plateNumber: 'NGQ 7742',
+        linkedNoticeId: 'NTC-2026-4406',
+        linkedTripId: null,
+        linkedIncidentId: 'INC-2026-309',
+        summaryRemarks:
+          'Transmitted confirmed Skyway Stage 3 unmatched exit notice NTC-2026-4406 with gantry evidence EVD-SKY3-08871-IMG and separate patrol clearance context (INC-2026-309) for Traffic Adjudication Service review at LTO Main Office, East Avenue.',
+        includedAttachments: [
+          'Notice NTC-2026-4406 (Simulated Test Notice)',
+          'Lane Capture Frame EVD-SKY3-08871-IMG',
+          'Field Dispatch Summary INC-2026-309 (Separate from billing validity)',
+        ],
+        preparedBy: 'Claire Chen',
+        transmittedBy: 'Claire Chen',
+        createdAtUtc: offsetHoursUtc(-3.2),
+        transmittedAtUtc: offsetHoursUtc(-2.9),
+        acknowledgedAtUtc: null,
+        ltoReceivingRef: null,
+        ltoFeedbackNote: null,
+        isSimulated: true,
+      },
+      {
+        id: 'LTO-MO-2026-0412',
+        batchId: null,
+        ticketId: 'WP-CASE-1049',
+        division: 'operations_ltms',
+        category: 'plate_verification',
+        status: 'queued',
+        plateNumber: 'NAA 4821',
+        linkedNoticeId: 'NTC-2026-4410',
+        linkedTripId: 'TRP-2026-8835',
+        linkedIncidentId: null,
+        summaryRemarks:
+          'Queued for LTMS plate & vehicle class cross-verification at LTO Main Office due to 74% rain OCR capture (NAA 4821 vs NAA 4321). Hold enforcement alarm until plate identity is verified.',
+        includedAttachments: [
+          'Notice NTC-2026-4410 (Simulated Test Notice)',
+          'IR Plate Frame EVD-NLEX-09412-IMG',
+        ],
+        preparedBy: 'Marcus Vance',
+        transmittedBy: null,
+        createdAtUtc: offsetMinutesUtc(-40),
+        transmittedAtUtc: null,
+        acknowledgedAtUtc: null,
+        ltoReceivingRef: null,
+        ltoFeedbackNote: null,
+        isSimulated: true,
+      },
+    ],
     macros: [
       {
         id: 'mac_dispute_ack',
@@ -816,6 +873,14 @@ export function createSeedData(): CrmState {
         queueType: 'violation_appeal',
         body: 'Hello {{motorist_name}},\n\nYour appeal for simulated test notice {{linked_ref}} (Case {{case_id}}, vehicle {{plate_number}}) has been assigned to an authorized review specialist. Enforcement escalation is paused while we re-verify the private lane capture and RFID telemetry.\n\nRegards,\n{{agent_name}}\nWestPass.AI Enforcement Support',
         updatedAtUtc: offsetHoursUtc(-72),
+      },
+      {
+        id: 'mac_lto_endorsement',
+        title: 'LTO Main Office Endorsement Notice',
+        shortcode: '/lto-endorsed',
+        queueType: 'violation_appeal',
+        body: 'Hello {{motorist_name}},\n\nThis is to advise that case {{case_id}} ({{linked_ref}}) for vehicle {{plate_number}} has been endorsed to the LTO Main Office (East Avenue, Quezon City) for formal review and verification. Internal notes are excluded from the transmittal packet. You will receive updates here once LTO Main Office posts an acknowledgment.\n\nRegards,\n{{agent_name}}\nWestPass.AI Enforcement Coordination',
+        updatedAtUtc: offsetHoursUtc(-12),
       },
       {
         id: 'mac_incident_ack',
@@ -835,6 +900,17 @@ export function createSeedData(): CrmState {
       },
     ],
     outbox: [
+      {
+        eventId: 'evt_wp_9015',
+        eventType: 'lto.transmittal.submitted.v1',
+        entityId: 'WP-CASE-1047',
+        entityVersion: 2,
+        occurredAtUtc: offsetHoursUtc(-2.9),
+        correlationId: 'corr_wp_4406f9a8',
+        deliveryState: 'delivered',
+        summary:
+          'Simulated transmittal LTO-MO-2026-0413 (Batch LTO-BATCH-2026-019) sent to LTO Main Office TAS (East Ave.).',
+      },
       {
         eventId: 'evt_wp_9014',
         eventType: 'lane.anomaly.ingested.v1',
@@ -877,6 +953,17 @@ export function createSeedData(): CrmState {
       },
     ],
     auditLog: [
+      {
+        id: 'aud_5007',
+        actor: 'Claire Chen',
+        action: 'lto.transmittal_submitted',
+        entityType: 'lto',
+        entityId: 'LTO-MO-2026-0413',
+        reason:
+          'Sent WP-CASE-1047 (NTC-2026-4406) in LTO-BATCH-2026-019 to LTO Main Office — Traffic Adjudication Service (East Ave.)',
+        timestampUtc: offsetHoursUtc(-2.9),
+        correlationId: 'corr_wp_4406f9a8',
+      },
       {
         id: 'aud_5006',
         actor: 'Toll Lane Simulator',

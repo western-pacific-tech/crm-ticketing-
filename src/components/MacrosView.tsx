@@ -107,28 +107,28 @@ export function MacrosView({
   });
 
   return (
-    <div className="flex flex-1 min-h-0 flex-col lg:flex-row bg-white overflow-hidden">
-      <div className="w-full lg:w-80 xl:w-96 border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0">
-        <div className="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between gap-2">
+    <div className="flex flex-1 min-h-0 flex-col lg:flex-row bg-obsidian-950 overflow-hidden">
+      <div className="w-full lg:w-80 xl:w-96 border-b lg:border-b-0 lg:border-r border-obsidian-700 bg-obsidian-900 flex flex-col shrink-0">
+        <div className="px-5 py-3.5 border-b border-obsidian-700 flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold text-slate-900">
+            <h2 className="text-sm font-semibold text-zinc-100">
               Reply Templates
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-zinc-400">
               Standardized public customer replies
             </p>
           </div>
           <button
             type="button"
             onClick={startCreate}
-            className="h-8 px-3 text-xs font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-md inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            className="h-8 px-3 text-xs font-semibold text-obsidian-950 bg-gold-500 hover:bg-gold-400 rounded-md inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>New</span>
           </button>
         </div>
 
-        <ul className="flex-1 overflow-y-auto divide-y divide-slate-100">
+        <ul className="flex-1 overflow-y-auto divide-y divide-obsidian-800">
           {macros.map((m) => {
             const active = !isCreating && m.id === selectedId;
             return (
@@ -137,25 +137,29 @@ export function MacrosView({
                   type="button"
                   onClick={() => selectForEdit(m)}
                   className={`w-full px-5 py-3.5 text-left transition-colors ${
-                    active ? 'bg-blue-50/60' : 'hover:bg-slate-50'
+                    active ? 'bg-gold-500/12' : 'hover:bg-obsidian-850'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-medium text-slate-900 truncate">
+                    <span
+                      className={`text-sm font-medium truncate ${
+                        active ? 'text-gold-300' : 'text-zinc-100'
+                      }`}
+                    >
                       {m.title}
                     </span>
-                    <span className="font-mono text-xs text-slate-500 shrink-0">
+                    <span className="font-mono text-xs text-gold-400/90 shrink-0">
                       {m.shortcode}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                  <div className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
                     <span>
                       {m.queueType === 'general'
                         ? 'All Queues'
                         : QUEUE_TYPE_LABELS[m.queueType]}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">
+                    <span className="font-mono tabular-nums text-zinc-500">
                       Updated {formatRelativeTime(m.updatedAtUtc)}
                     </span>
                   </div>
@@ -169,8 +173,8 @@ export function MacrosView({
       <div className="flex-1 overflow-y-auto p-6">
         {isCreating || selectedMacro ? (
           <form onSubmit={handleSave} className="max-w-3xl space-y-5">
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-slate-200">
-              <h3 className="text-base font-semibold text-slate-900">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-obsidian-700">
+              <h3 className="text-base font-semibold text-zinc-100">
                 {isCreating
                   ? 'Create Reply Template'
                   : `Edit ${selectedMacro?.title}`}
@@ -184,7 +188,7 @@ export function MacrosView({
                     if (next) selectForEdit(next);
                     else setSelectedId(null);
                   }}
-                  className="text-xs font-medium text-red-700 hover:text-red-900 inline-flex items-center gap-1"
+                  className="text-xs font-medium text-red-400 hover:text-red-300 inline-flex items-center gap-1"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete</span>
@@ -194,7 +198,7 @@ export function MacrosView({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                   Title
                 </label>
                 <input
@@ -202,24 +206,24 @@ export function MacrosView({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   required
-                  className="w-full h-9 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-700"
+                  className="w-full h-9 px-3 text-sm bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-100 focus:outline-none focus:border-gold-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                   Shortcode
                 </label>
                 <input
                   type="text"
                   value={shortcode}
                   onChange={(e) => setShortcode(e.target.value)}
-                  className="w-full h-9 px-3 text-sm font-mono bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-700"
+                  className="w-full h-9 px-3 text-sm font-mono bg-obsidian-900 border border-obsidian-700 rounded-lg text-gold-300 focus:outline-none focus:border-gold-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                <label className="block text-xs font-medium text-zinc-300 mb-1.5">
                   Queue Scope
                 </label>
                 <select
@@ -227,7 +231,7 @@ export function MacrosView({
                   onChange={(e) =>
                     setQueueType(e.target.value as CaseQueueType | 'general')
                   }
-                  className="w-full h-9 px-3 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:border-blue-700"
+                  className="w-full h-9 px-3 text-sm bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-100 focus:outline-none focus:border-gold-500"
                 >
                   {MACRO_QUEUES.map((q) => (
                     <option key={q} value={q}>
@@ -240,10 +244,10 @@ export function MacrosView({
 
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <label className="text-xs font-medium text-slate-700">
+                <label className="text-xs font-medium text-zinc-300">
                   Template Body
                 </label>
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-[11px] text-zinc-400">
                   {'{{motorist_name}}'}, {'{{plate_number}}'}, {'{{case_id}}'},{' '}
                   {'{{linked_ref}}'}, {'{{agent_name}}'}
                 </span>
@@ -253,33 +257,33 @@ export function MacrosView({
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 required
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-blue-700"
+                className="w-full px-3.5 py-2.5 text-sm bg-obsidian-900 border border-obsidian-700 rounded-lg text-zinc-100 focus:outline-none focus:border-gold-500"
               />
             </div>
 
-            <div className="pt-4 border-t border-slate-200">
-              <div className="text-xs font-medium text-slate-500 mb-2">
+            <div className="pt-4 border-t border-obsidian-700">
+              <div className="text-xs font-medium text-zinc-400 mb-2">
                 Live Preview (sample WestPass.AI dispute context)
               </div>
-              <div className="p-4 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+              <div className="p-4 bg-obsidian-900 border border-obsidian-700 rounded-lg text-sm text-zinc-200 whitespace-pre-wrap leading-relaxed">
                 {previewText || 'Preview will appear as you type...'}
               </div>
             </div>
 
             <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-emerald-700 font-medium">
+              <span className="text-xs text-emerald-400 font-medium">
                 {savedNotice ? 'Template saved.' : ''}
               </span>
               <button
                 type="submit"
-                className="px-4 py-2 text-sm font-medium text-white bg-blue-700 hover:bg-blue-800 rounded-lg"
+                className="px-4 py-2 text-sm font-semibold text-obsidian-950 bg-gold-500 hover:bg-gold-400 rounded-lg transition-colors"
               >
                 {isCreating ? 'Create Template' : 'Save Changes'}
               </button>
             </div>
           </form>
         ) : (
-          <div className="py-16 text-center text-sm text-slate-500">
+          <div className="py-16 text-center text-sm text-zinc-400">
             Select a reply template on the left or create a new one.
           </div>
         )}
